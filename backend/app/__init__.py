@@ -31,16 +31,17 @@ def create_app():
     from app.models.audit_log import AuditLog
     from app.routes.auth import auth_bp
     from app.routes.organization_routes import organization_bp
+    from app.routes.department_routes import department_bp
+    from app.routes.complaint_routes import complaint_bp
     
     migrate.init_app(app, db)
     jwt.init_app(app)
     CORS(app)
     
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
-    app.register_blueprint(
-    organization_bp,
-    url_prefix="/api/organizations"
-    )
+    app.register_blueprint(organization_bp, url_prefix="/api/organizations")
+    app.register_blueprint(complaint_bp, url_prefix="/api/complaints")
+    app.register_blueprint(department_bp,url_prefix="/api/departments")
 
     @app.route("/")
     def home():

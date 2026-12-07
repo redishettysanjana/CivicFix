@@ -1,3 +1,9 @@
+import os
+import uuid
+
+from flask import current_app, send_from_directory
+from flask import Blueprint, request, jsonify, url_for
+from werkzeug.utils import secure_filename
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
@@ -134,6 +140,8 @@ def submit_complaint(organization_id):
 
 
 # GET ALL COMPLAINTS
+
+
 @complaint_bp.route("/<organization_id>", methods=["GET"])
 @jwt_required()
 def get_complaints(organization_id):
@@ -151,12 +159,45 @@ def get_complaints(organization_id):
             "message": "Only organization admins can view all complaints"
         }), 403
 
-    complaints = Complaint.query.filter_by(
+    # Get pagination parameters
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 10, type=int)
+
+    # Validate pagination values
+    if page < 1:
+        return jsonify({
+            "message": "Page must be at least 1"
+        }), 400
+
+    if per_page < 1:
+        return jsonify({
+            "message": "Per page must be at least 1"
+        }), 400
+
+    # Limit maximum complaints per page
+    per_page = min(per_page, 100)
+
+    # Fetch complaints with pagination
+    pagination = Complaint.query.filter_by(
         organization_id=organization_id
-    ).order_by(Complaint.created_at.desc()).all()
+    ).order_by(
+        Complaint.created_at.desc()
+    ).paginate(
+        page=page,
+        per_page=per_page,
+        error_out=False
+    )
+
+    complaints = pagination.items
 
     return jsonify({
         "message": "Complaints retrieved successfully",
+        "page": pagination.page,
+        "per_page": pagination.per_page,
+        "total_complaints": pagination.total,
+        "total_pages": pagination.pages,
+        "has_next": pagination.has_next,
+        "has_prev": pagination.has_prev,
         "complaints": [
             {
                 "id": complaint.id,
@@ -172,7 +213,6 @@ def get_complaints(organization_id):
         ]
     }), 200
 
-
 # GET COMPLAINT BY ID
 @complaint_bp.route(
     "/<organization_id>/<complaint_id>",
@@ -187,6 +227,10 @@ def get_complaint_by_id(organization_id, complaint_id):
         user_id=current_user_id,
         organization_id=organization_id
     ).first()
+    
+    print("DEBUG USER ID:", current_user_id)
+    print("DEBUG ORGANIZATION ID:", organization_id)
+    print("DEBUG MEMBERSHIP:", membership)
 
     if not membership:
         return jsonify({
@@ -344,12 +388,6 @@ def update_complaint_status(organization_id, complaint_id):
 
     db.session.add(audit)
 
-    # Notify complaint reporter
-    create_notification(
-        complaint.reported_by,
-        complaint.id,
-        f"Your complaint status changed to: {new_status}"
-    )
 
     # Notify complaint reporter
     create_notification(
@@ -481,10 +519,47 @@ def assign_complaint(organization_id, complaint_id):
         officer_id=officer_id
     ).first()
 
+    
     if existing_assignment:
+
+        if complaint.status == "under_review":
+
+            old_status = complaint.status
+            complaint.status = "assigned"
+
+            update = ComplaintUpdate(
+                complaint_id=complaint.id,
+                updated_by=current_user_id,
+                old_status=old_status,
+                new_status="assigned",
+                comment="Existing assignment synchronized with complaint status"
+            )
+
+            db.session.add(update)
+
+            audit = AuditLog(
+                user_id=current_user_id,
+                organization_id=organization_id,
+                action="complaint_status_synchronized",
+                entity_type="complaint",
+                entity_id=complaint.id,
+                details=f"Existing assignment synchronized for officer {officer_id}"
+            )
+
+            db.session.add(audit)
+            db.session.commit()
+
+            return jsonify({
+                "message": "Existing assignment confirmed successfully",
+                "complaint_id": complaint.id,
+                "officer_id": officer_id,
+                "status": complaint.status
+            }), 200
+
         return jsonify({
             "message": "Complaint is already assigned to this officer"
         }), 400
+
 
     # 7. Create assignment
     assignment = ComplaintAssignment(
@@ -617,38 +692,120 @@ def get_my_complaints(organization_id):
         ]
     }), 200
     
+
+
 @complaint_bp.route("/<organization_id>/<complaint_id>/evidence", methods=["POST"])
 @jwt_required()
 def add_resolution_evidence(organization_id, complaint_id):
+
     current_user_id = get_jwt_identity()
-    data = request.get_json()
 
-    if not data or not data.get("file_url"):
-        return jsonify({"message": "Evidence file URL is required"}), 400
+    # Check whether a file was provided
+    if "file" not in request.files:
+        return jsonify({
+            "message": "Evidence file is required"
+        }), 400
 
+    file = request.files["file"]
+
+    if not file or not file.filename:
+        return jsonify({
+            "message": "Please select a file"
+        }), 400
+
+    # Validate file extension
+    allowed_extensions = {"png", "jpg", "jpeg", "pdf"}
+
+    original_filename = secure_filename(file.filename)
+
+    if "." not in original_filename:
+        return jsonify({
+            "message": "Invalid file format"
+        }), 400
+
+    extension = original_filename.rsplit(".", 1)[1].lower()
+
+    if extension not in allowed_extensions:
+        return jsonify({
+            "message": "Only PNG, JPG, JPEG and PDF files are allowed"
+        }), 400
+
+    # Check file size (maximum 5 MB)
+    if request.content_length and request.content_length > 5 * 1024 * 1024:
+        return jsonify({
+            "message": "File size cannot exceed 5 MB"
+        }), 400
+
+    # Check complaint
     complaint = Complaint.query.filter_by(
         id=complaint_id,
         organization_id=organization_id
     ).first()
 
     if not complaint:
-        return jsonify({"message": "Complaint not found"}), 404
+        return jsonify({
+            "message": "Complaint not found"
+        }), 404
 
+    # Check officer membership
+    membership = OrganizationMember.query.filter_by(
+        user_id=current_user_id,
+        organization_id=organization_id,
+        role="officer"
+    ).first()
+
+    if not membership:
+        return jsonify({
+            "message": "Only organization officers can upload evidence"
+        }), 403
+
+    # Check officer assignment
     assignment = ComplaintAssignment.query.filter_by(
         complaint_id=complaint_id,
         officer_id=current_user_id
     ).first()
 
     if not assignment:
-        return jsonify({"message": "Only the assigned officer can upload evidence"}), 403
+        return jsonify({
+            "message": "Only the assigned officer can upload evidence"
+        }), 403
 
     if complaint.status != "in_progress":
-        return jsonify({"message": "Evidence can only be added to complaints in progress"}), 400
+        return jsonify({
+            "message": "Evidence can only be added to complaints in progress"
+        }), 400
 
+    # Create upload folder
+    upload_folder = os.path.join(
+        current_app.static_folder,
+        "evidence"
+    )
+
+    os.makedirs(upload_folder, exist_ok=True)
+
+    # Generate a unique filename
+    unique_filename = f"{uuid.uuid4().hex}.{extension}"
+
+    file_path = os.path.join(
+        upload_folder,
+        unique_filename
+    )
+
+    # Save actual file
+    file.save(file_path)
+
+    # Generate file URL
+    file_url = url_for(
+        "static",
+        filename=f"evidence/{unique_filename}",
+        _external=True
+    )
+
+    # Save evidence details in database
     evidence = ComplaintAttachment(
         complaint_id=complaint_id,
         uploaded_by=current_user_id,
-        file_url=data["file_url"],
+        file_url=file_url,
         attachment_type="resolution_evidence"
     )
 
@@ -656,48 +813,63 @@ def add_resolution_evidence(organization_id, complaint_id):
     db.session.commit()
 
     return jsonify({
-        "message": "Resolution evidence added successfully",
-        "evidence_id": evidence.id
+        "message": "Resolution evidence uploaded successfully",
+        "evidence_id": evidence.id,
+        "file_url": file_url
     }), 201
-    
+
+
+# GET RESOLUTION EVIDENCE
 @complaint_bp.route("/<organization_id>/<complaint_id>/evidence", methods=["GET"])
 @jwt_required()
 def get_resolution_evidence(organization_id, complaint_id):
+
     current_user_id = get_jwt_identity()
 
+    # Check organization membership
     membership = OrganizationMember.query.filter_by(
         user_id=current_user_id,
         organization_id=organization_id
     ).first()
 
     if not membership:
-        return jsonify({"message": "You are not a member of this organization"}), 403
+        return jsonify({
+            "message": "You are not a member of this organization"
+        }), 403
 
+    # Check complaint
     complaint = Complaint.query.filter_by(
         id=complaint_id,
         organization_id=organization_id
     ).first()
 
     if not complaint:
-        return jsonify({"message": "Complaint not found"}), 404
+        return jsonify({
+            "message": "Complaint not found"
+        }), 404
 
+    # Retrieve evidence
     evidence_list = ComplaintAttachment.query.filter_by(
         complaint_id=complaint_id,
         attachment_type="resolution_evidence"
-    ).order_by(ComplaintAttachment.uploaded_at.desc()).all()
+    ).order_by(
+        ComplaintAttachment.uploaded_at.desc()
+    ).all()
 
     return jsonify({
+        "message": "Resolution evidence retrieved successfully",
+        "total_evidence": len(evidence_list),
         "evidence": [
             {
-                "id": e.id,
-                "file_url": e.file_url,
-                "uploaded_by": e.uploaded_by,
-                "uploaded_at": e.uploaded_at.isoformat()
+                "id": evidence.id,
+                "file_url": evidence.file_url,
+                "uploaded_by": evidence.uploaded_by,
+                "uploaded_at": evidence.uploaded_at.isoformat()
             }
-            for e in evidence_list
+            for evidence in evidence_list
         ]
     }), 200
-    
+   
     
 # Resident confirms that the complaint has been resolved
 
@@ -862,6 +1034,22 @@ def mark_notification_read(notification_id):
         "message": "Notification marked as read"
     }), 200
 
+# Mark all notifications as read
+@complaint_bp.route("/notifications/read-all", methods=["PUT"])
+@jwt_required()
+def mark_all_notifications_read():
+    current_user_id = get_jwt_identity()
+
+    Notification.query.filter_by(
+        user_id=current_user_id,
+        is_read=False
+    ).update({"is_read": True})
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "All notifications marked as read"
+    }), 200
 
 # Create an escalation rule
 @complaint_bp.route("/<organization_id>/escalation-rules", methods=["POST"])
@@ -1025,9 +1213,11 @@ def deadline_now():
     return datetime.now(timezone.utc)
 
 
+
 @complaint_bp.route("/<organization_id>/<complaint_id>/reopen", methods=["POST"])
 @jwt_required()
 def reopen_complaint(organization_id, complaint_id):
+
     current_user_id = get_jwt_identity()
 
     complaint = Complaint.query.filter_by(
@@ -1036,17 +1226,24 @@ def reopen_complaint(organization_id, complaint_id):
     ).first()
 
     if not complaint:
-        return jsonify({"message": "Complaint not found"}), 404
+        return jsonify({
+            "message": "Complaint not found"
+        }), 404
 
     if complaint.reported_by != current_user_id:
-        return jsonify({"message": "Only the complaint reporter can reopen it"}), 403
+        return jsonify({
+            "message": "Only the complaint reporter can reopen it"
+        }), 403
 
     if complaint.status != "closed":
-        return jsonify({"message": "Only closed complaints can be reopened"}), 400
+        return jsonify({
+            "message": "Only closed complaints can be reopened"
+        }), 400
 
     old_status = complaint.status
     complaint.status = "reopened"
 
+    # Create complaint history
     update = ComplaintUpdate(
         complaint_id=complaint.id,
         updated_by=current_user_id,
@@ -1057,6 +1254,7 @@ def reopen_complaint(organization_id, complaint_id):
 
     db.session.add(update)
 
+    # Notify organization admins
     admins = OrganizationMember.query.filter_by(
         organization_id=organization_id,
         role="admin"
@@ -1068,6 +1266,18 @@ def reopen_complaint(organization_id, complaint_id):
             complaint.id,
             f"Complaint reopened: {complaint.title}"
         )
+
+    # Create audit log
+    audit = AuditLog(
+        user_id=current_user_id,
+        organization_id=organization_id,
+        action="complaint_reopened",
+        entity_type="complaint",
+        entity_id=complaint.id,
+        details="Resident reopened the complaint because the issue was unresolved"
+    )
+
+    db.session.add(audit)
 
     db.session.commit()
 
@@ -1130,9 +1340,11 @@ def get_dashboard_stats(organization_id):
     }), 200
 
 
+
 @complaint_bp.route("/<organization_id>/search", methods=["GET"])
 @jwt_required()
 def search_complaints(organization_id):
+
     current_user_id = get_jwt_identity()
 
     membership = OrganizationMember.query.filter_by(
@@ -1142,16 +1354,56 @@ def search_complaints(organization_id):
     ).first()
 
     if not membership:
-        return jsonify({"message": "Only admins can search all complaints"}), 403
+        return jsonify({
+            "message": "Only admins can search all complaints"
+        }), 403
 
-    query = Complaint.query.filter_by(
-        organization_id=organization_id
-    )
-
+    # Get search filters
+    keyword = request.args.get("keyword", "").strip()
     status = request.args.get("status")
     priority = request.args.get("priority")
     category = request.args.get("category")
 
+    # Validate status
+    valid_statuses = [
+        "submitted",
+        "under_review",
+        "assigned",
+        "in_progress",
+        "resolved",
+        "closed",
+        "reopened",
+        "escalated"
+    ]
+
+    if status and status not in valid_statuses:
+        return jsonify({
+            "message": "Invalid complaint status"
+        }), 400
+
+    # Validate priority
+    valid_priorities = ["low", "medium", "high"]
+
+    if priority and priority not in valid_priorities:
+        return jsonify({
+            "message": "Invalid priority"
+        }), 400
+
+    # Base organization query
+    query = Complaint.query.filter_by(
+        organization_id=organization_id
+    )
+
+    # Search title and description
+    if keyword:
+        query = query.filter(
+            db.or_(
+                Complaint.title.ilike(f"%{keyword}%"),
+                Complaint.description.ilike(f"%{keyword}%")
+            )
+        )
+
+    # Apply filters
     if status:
         query = query.filter_by(status=status)
 
@@ -1159,23 +1411,91 @@ def search_complaints(organization_id):
         query = query.filter_by(priority=priority)
 
     if category:
-        query = query.filter_by(category=category)
+        query = query.filter(
+            Complaint.category.ilike(category)
+        )
 
-    complaints = query.order_by(
+    # Pagination
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 10, type=int)
+
+    if page < 1 or per_page < 1:
+        return jsonify({
+            "message": "Page and per_page must be at least 1"
+        }), 400
+
+    per_page = min(per_page, 100)
+
+    pagination = query.order_by(
         Complaint.created_at.desc()
-    ).all()
+    ).paginate(
+        page=page,
+        per_page=per_page,
+        error_out=False
+    )
+
+    complaints = pagination.items
 
     return jsonify({
-        "count": len(complaints),
+        "message": "Complaints searched successfully",
+        "count": pagination.total,
+        "page": pagination.page,
+        "per_page": pagination.per_page,
+        "total_pages": pagination.pages,
+        "has_next": pagination.has_next,
+        "has_prev": pagination.has_prev,
         "complaints": [
             {
                 "id": c.id,
                 "title": c.title,
+                "description": c.description,
                 "category": c.category,
                 "priority": c.priority,
                 "status": c.status,
                 "created_at": c.created_at.isoformat()
             }
             for c in complaints
+        ]
+    }), 200
+
+
+# GET ORGANIZATION AUDIT LOGS
+@complaint_bp.route("/<organization_id>/audit-logs", methods=["GET"])
+@jwt_required()
+def get_audit_logs(organization_id):
+
+    current_user_id = get_jwt_identity()
+
+    # Check whether the user is an organization admin
+    membership = OrganizationMember.query.filter_by(
+        user_id=current_user_id,
+        organization_id=organization_id,
+        role="admin"
+    ).first()
+
+    if not membership:
+        return jsonify({
+            "message": "Only organization admins can view audit logs"
+        }), 403
+
+    # Retrieve audit logs for this organization
+    logs = AuditLog.query.filter_by(
+        organization_id=organization_id
+    ).order_by(AuditLog.created_at.desc()).all()
+
+    return jsonify({
+        "message": "Audit logs retrieved successfully",
+        "total_logs": len(logs),
+        "audit_logs": [
+            {
+                "id": log.id,
+                "user_id": log.user_id,
+                "action": log.action,
+                "entity_type": log.entity_type,
+                "entity_id": log.entity_id,
+                "details": log.details,
+                "created_at": log.created_at.isoformat()
+            }
+            for log in logs
         ]
     }), 200

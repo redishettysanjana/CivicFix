@@ -1,0 +1,775 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+}
+
+.login-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    background: white;
+    padding: 35px;
+    width: 350px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.login-card h1 {
+    text-align: center;
+    color: #2563eb;
+    margin-bottom: 25px;
+}
+
+.login-card input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.login-card button {
+    width: 100%;
+    padding: 12px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.login-card button:hover {
+    background: #1d4ed8;
+}
+
+
+.dashboard-container {
+    padding: 35px;
+    min-height: 100vh;
+}
+
+.dashboard-header {
+    margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+    color: #1e293b;
+    font-size: 28px;
+}
+
+.dashboard-header p {
+    color: #64748b;
+    margin-top: 8px;
+}
+
+.dashboard-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.dashboard-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.dashboard-card h3 {
+    color: #64748b;
+    font-size: 15px;
+    text-transform: capitalize;
+}
+
+.dashboard-card h2 {
+    color: #2563eb;
+    font-size: 30px;
+    margin-top: 15px;
+}
+
+.total-card {
+    border-left: 5px solid #2563eb;
+}
+
+.dashboard-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.dashboard-panel {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.dashboard-panel h2 {
+    font-size: 19px;
+    color: #1e293b;
+    margin-bottom: 20px;
+    text-transform: capitalize;
+}
+
+.dashboard-stat {
+    display: flex;
+    justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid #e2e8f0;
+    text-transform: capitalize;
+}
+
+.dashboard-message,
+.dashboard-error {
+    padding: 30px;
+    text-align: center;
+}
+
+.dashboard-error {
+    color: #dc2626;
+}
+
+@media (max-width: 600px) {
+    .dashboard-container {
+        padding: 20px;
+    }
+}
+
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.logout-button {
+    padding: 10px 20px;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.logout-button:hover {
+    background: #b91c1c;
+}
+
+
+.complaints-container {
+    padding: 35px;
+    min-height: 100vh;
+}
+
+.complaints-container h1 {
+    color: #1e293b;
+}
+
+.complaints-subtitle {
+    color: #64748b;
+    margin-top: 8px;
+    margin-bottom: 25px;
+}
+
+.complaints-controls {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.complaints-controls input,
+.complaints-controls select {
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+}
+
+.complaints-controls input {
+    width: 300px;
+}
+
+.complaints-table-wrapper {
+    overflow-x: auto;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.complaints-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.complaints-table th,
+.complaints-table td {
+    padding: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.complaints-table th {
+    background: #f8fafc;
+    color: #475569;
+}
+
+.complaints-table td p {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+.priority-label,
+.status-label {
+    display: inline-block;
+    padding: 6px 10px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-radius: 20px;
+    font-size: 12px;
+    text-transform: capitalize;
+}
+
+.empty-message {
+    text-align: center;
+    color: #64748b;
+}
+
+.complaints-count {
+    margin-top: 15px;
+    color: #64748b;
+}
+
+@media (max-width: 600px) {
+    .complaints-container {
+        padding: 20px;
+    }
+
+    .complaints-controls {
+        flex-direction: column;
+    }
+
+    .complaints-controls input {
+        width: 100%;
+    }
+}
+
+.main-navigation {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 35px;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.main-navigation button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+}
+
+.main-navigation button.active {
+    background: #2563eb;
+    color: white;
+}
+
+.main-navigation .nav-logout {
+    margin-left: auto;
+    background: #dc2626;
+    color: white;
+}
+
+@media (max-width: 600px) {
+    .main-navigation {
+        padding: 12px;
+        flex-wrap: wrap;
+    }
+}
+
+.clickable-row {
+    cursor: pointer;
+}
+
+.clickable-row:hover {
+    background: #f8fafc;
+}
+
+.back-button {
+    padding: 10px 16px;
+    margin-bottom: 20px;
+    border: none;
+    border-radius: 6px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+.complaint-details-card,
+.history-card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.complaint-details-card h1 {
+    color: #1e293b;
+    margin-bottom: 15px;
+}
+
+.detail-description {
+    color: #64748b;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 22px;
+}
+
+.detail-grid div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.detail-grid span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.detail-grid strong {
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
+
+.detail-id {
+    font-size: 12px;
+}
+
+.history-card h2 {
+    margin-bottom: 25px;
+    color: #1e293b;
+}
+
+.history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.history-item {
+    display: flex;
+    gap: 15px;
+}
+
+.history-marker {
+    width: 12px;
+    height: 12px;
+    min-width: 12px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #2563eb;
+}
+
+.history-item h3 {
+    text-transform: capitalize;
+    color: #1e293b;
+    font-size: 16px;
+}
+
+.history-item p {
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.history-comment {
+    color: #334155 !important;
+    font-style: italic;
+}
+
+@media (max-width: 600px) {
+    .complaint-details-card,
+    .history-card {
+        padding: 18px;
+    }
+}
+
+.assignment-card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.assignment-card h2 {
+    color: #1e293b;
+    margin-bottom: 18px;
+}
+
+.assignment-card select {
+    width: 100%;
+    max-width: 450px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+    margin-right: 12px;
+}
+
+.assign-button {
+    padding: 12px 20px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.assign-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.assignment-message {
+    margin-top: 15px;
+    color: #2563eb;
+}
+
+@media (max-width: 600px) {
+    .assignment-card select {
+        max-width: 100%;
+        margin-bottom: 12px;
+    }
+}
+
+.officer-dashboard {
+    padding: 30px;
+    background: #f8fafc;
+    min-height: 100vh;
+}
+
+.officer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.officer-header h1 {
+    color: #1e293b;
+}
+
+.officer-header p {
+    color: #64748b;
+    margin-top: 8px;
+}
+
+.officer-header button {
+    padding: 10px 20px;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.officer-summary-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    max-width: 250px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.officer-summary-card h3 {
+    color: #64748b;
+}
+
+.officer-summary-card h2 {
+    margin-top: 12px;
+    font-size: 30px;
+    color: #2563eb;
+}
+
+.officer-complaints {
+    margin-top: 30px;
+}
+
+.officer-complaints h2 {
+    margin-bottom: 20px;
+}
+
+.officer-complaint-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.officer-complaint-card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.officer-complaint-card h3 {
+    color: #1e293b;
+    margin-bottom: 12px;
+}
+
+.officer-complaint-card p {
+    color: #64748b;
+    margin-bottom: 18px;
+}
+
+.officer-complaint-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    color: #334155;
+}
+
+.officer-action-button {
+    display: block;
+    margin-top: 15px;
+    padding: 10px 16px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.officer-action-button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.officer-evidence-section {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.officer-evidence-section h4 {
+    margin-bottom: 12px;
+}
+
+.officer-evidence-section input {
+    display: block;
+    margin: 12px 0;
+    max-width: 100%;
+}
+
+.officer-evidence-section a {
+    display: inline-block;
+    margin: 8px 0;
+    color: #2563eb;
+}
+
+.officer-success {
+    color: #15803d;
+    margin: 12px 0;
+}
+
+.officer-readonly {
+    margin-top: 18px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.resident-dashboard {
+    min-height: 100vh;
+    padding: 30px;
+    background: #f8fafc;
+}
+
+.resident-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.resident-header h1 {
+    color: #1e293b;
+}
+
+.resident-header p {
+    color: #64748b;
+}
+
+.resident-header button {
+    padding: 10px 20px;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.resident-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+    margin-bottom: 30px;
+}
+
+.resident-summary-card,
+.resident-form-section,
+.resident-complaint-card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.resident-summary-card h3 {
+    color: #64748b;
+}
+
+.resident-summary-card h2 {
+    margin-top: 10px;
+    color: #2563eb;
+}
+
+.resident-form-section form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.resident-form-section input,
+.resident-form-section textarea,
+.resident-form-section select,
+.resident-feedback select,
+.resident-feedback textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.resident-form-section button,
+.resident-action-button {
+    padding: 11px 18px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.resident-complaints-section {
+    margin-top: 35px;
+}
+
+.resident-complaints-section > h2 {
+    margin-bottom: 20px;
+}
+
+.resident-complaint-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.resident-complaint-card h3 {
+    margin-bottom: 15px;
+    color: #1e293b;
+}
+
+.resident-complaint-info {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: #475569;
+    font-size: 14px;
+}
+
+.resident-history,
+.resident-evidence,
+.resident-feedback {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.resident-history-item {
+    margin-top: 12px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 6px;
+}
+
+.resident-history-item p {
+    margin: 6px 0;
+    color: #475569;
+}
+
+.resident-history-item small {
+    color: #64748b;
+}
+
+.resident-evidence a {
+    color: #2563eb;
+}
+
+.resident-feedback textarea,
+.resident-feedback select {
+    margin: 10px 0;
+}
+
+.resident-feedback label {
+    display: block;
+    margin-top: 12px;
+}
+
+.resident-reopen-button {
+    display: block;
+    margin-top: 14px;
+    padding: 10px 16px;
+    background: #ea580c;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.resident-error {
+    color: #dc2626;
+    margin-bottom: 15px;
+}
+
+.resident-success {
+    color: #15803d;
+    margin-bottom: 15px;
+}

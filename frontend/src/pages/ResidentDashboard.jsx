@@ -1,0 +1,539 @@
+
+import { useEffect, useState } from "react";
+import api from "../services/api";
+import "../App.css";
+
+const organizationId = "db4d0685-680b-42c0-bc96-da50b312fe26";
+
+function ResidentDashboard({ onLogout }) {
+    const [complaints, setComplaints] = useState([]);
+    const [history, setHistory] = useState({});
+    const [evidence, setEvidence] = useState({});
+    const [notifications, setNotifications] = useState([]);
+
+    const [title, setTitle] = useState("");
+    const [description, setDescription] = useState("");
+    const [category, setCategory] = useState("Electrical");
+
+    const [ratings, setRatings] = useState({});
+    const [comments, setComments] = useState({});
+    const [feedbackSubmitted, setFeedbackSubmitted] = useState({});
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
+
+    const token = localStorage.getItem("access_token");
+
+    const authHeaders = {
+        Authorization: `Bearer ${token}`
+    };
+
+    const fetchNotifications = async () => {
+        try {
+            const response = await api.get(
+                "/complaints/notifications",
+                { headers: authHeaders }
+            );
+
+            setNotifications(response.data.notifications || []);
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to load notifications"
+            );
+        }
+    };
+
+    const markNotificationRead = async (notificationId) => {
+        try {
+            await api.put(
+                `/complaints/notifications/${notificationId}/read`,
+                {},
+                { headers: authHeaders }
+            );
+
+            setNotifications((previous) =>
+                previous.map((notification) =>
+                    notification.id === notificationId
+                        ? { ...notification, is_read: true }
+                        : notification
+                )
+            );
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to mark notification as read"
+            );
+        }
+    };
+
+    const markAllNotificationsRead = async () => {
+        try {
+            await api.put(
+                "/complaints/notifications/read-all",
+                {},
+                { headers: authHeaders }
+            );
+
+            setNotifications((previous) =>
+                previous.map((notification) => ({
+                    ...notification,
+                    is_read: true
+                }))
+            );
+
+            setMessage("All notifications marked as read.");
+            setError("");
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to mark all notifications as read"
+            );
+        }
+    };
+
+    const fetchComplaints = async () => {
+        try {
+            const response = await api.get(
+                `/complaints/${organizationId}/my`,
+                { headers: authHeaders }
+            );
+
+            const myComplaints = response.data.complaints || [];
+            setComplaints(myComplaints);
+
+            const details = await Promise.all(
+                myComplaints.map(async (complaint) => {
+                    try {
+                        const [historyResponse, evidenceResponse] =
+                            await Promise.all([
+                                api.get(
+                                    `/complaints/${organizationId}/${complaint.id}/history`,
+                                    { headers: authHeaders }
+                                ),
+                                api.get(
+                                    `/complaints/${organizationId}/${complaint.id}/evidence`,
+                                    { headers: authHeaders }
+                                )
+                            ]);
+
+                        return {
+                            id: complaint.id,
+                            history: historyResponse.data.history || [],
+                            evidence: evidenceResponse.data.evidence || []
+                        };
+                    } catch {
+                        return {
+                            id: complaint.id,
+                            history: [],
+                            evidence: []
+                        };
+                    }
+                })
+            );
+
+            const historyData = {};
+            const evidenceData = {};
+
+            details.forEach((item) => {
+                historyData[item.id] = item.history;
+                evidenceData[item.id] = item.evidence;
+            });
+
+            setHistory(historyData);
+            setEvidence(evidenceData);
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to load your complaints"
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchComplaints();
+        fetchNotifications();
+    }, []);
+
+    const submitComplaint = async (e) => {
+        e.preventDefault();
+        setError("");
+        setMessage("");
+
+        try {
+            await api.post(
+                `/complaints/${organizationId}`,
+                { title, description, category },
+                { headers: authHeaders }
+            );
+
+            setTitle("");
+            setDescription("");
+            setCategory("Electrical");
+
+            setMessage("Complaint submitted successfully.");
+
+            await fetchComplaints();
+            await fetchNotifications();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to submit complaint"
+            );
+        }
+    };
+
+    const performAction = async (complaintId, action, successMessage) => {
+        setError("");
+        setMessage("");
+
+        try {
+            await api.post(
+                `/complaints/${organizationId}/${complaintId}/${action}`,
+                {},
+                { headers: authHeaders }
+            );
+
+            setMessage(successMessage);
+            await fetchComplaints();
+            await fetchNotifications();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to complete the action"
+            );
+        }
+    };
+
+    const submitFeedback = async (complaintId) => {
+        setError("");
+        setMessage("");
+
+        try {
+            await api.post(
+                `/complaints/${organizationId}/${complaintId}/feedback`,
+                {
+                    rating: Number(ratings[complaintId] || 5),
+                    comment: comments[complaintId] || ""
+                },
+                { headers: authHeaders }
+            );
+
+            setFeedbackSubmitted((previous) => ({
+                ...previous,
+                [complaintId]: true
+            }));
+
+            setMessage("Thank you! Your feedback was submitted.");
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Unable to submit feedback"
+            );
+        }
+    };
+
+    const unreadCount = notifications.filter(
+        (notification) => !notification.is_read
+    ).length;
+
+    return (
+        <div className="resident-dashboard">
+            <header className="resident-header">
+                <div>
+                    <h1>CivicFix</h1>
+                    <p>Resident Dashboard</p>
+                </div>
+
+                <button onClick={onLogout}>Logout</button>
+            </header>
+
+            {error && <p className="resident-error">{error}</p>}
+            {message && <p className="resident-success">{message}</p>}
+
+            <section className="resident-summary">
+                <div className="resident-summary-card">
+                    <h3>Total Complaints</h3>
+                    <h2>{complaints.length}</h2>
+                </div>
+
+                <div className="resident-summary-card">
+                    <h3>Open Complaints</h3>
+                    <h2>
+                        {complaints.filter(
+                            (c) => c.status !== "closed"
+                        ).length}
+                    </h2>
+                </div>
+
+                <div className="resident-summary-card">
+                    <h3>Closed Complaints</h3>
+                    <h2>
+                        {complaints.filter(
+                            (c) => c.status === "closed"
+                        ).length}
+                    </h2>
+                </div>
+            </section>
+
+            <section className="resident-form-section">
+                <h2>Notifications ({unreadCount} unread)</h2>
+
+                {unreadCount > 0 && (
+                    <button
+                        className="resident-action-button"
+                        onClick={markAllNotificationsRead}
+                    >
+                        Mark All as Read
+                    </button>
+                )}
+
+                {notifications.length === 0 && (
+                    <p>No notifications yet.</p>
+                )}
+
+                <div className="resident-notifications">
+                    {notifications.map((notification) => (
+                        <div
+                            key={notification.id}
+                            className="resident-complaint-card"
+                        >
+                            <p>{notification.message}</p>
+
+                            <small>
+                                {new Date(
+                                    notification.created_at
+                                ).toLocaleString()}
+                            </small>
+
+                            <p>
+                                <strong>
+                                    {notification.is_read ? "Read" : "Unread"}
+                                </strong>
+                            </p>
+
+                            {!notification.is_read && (
+                                <button
+                                    className="resident-action-button"
+                                    onClick={() =>
+                                        markNotificationRead(notification.id)
+                                    }
+                                >
+                                    Mark as Read
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            <section className="resident-form-section">
+                <h2>Submit a New Complaint</h2>
+
+                <form onSubmit={submitComplaint}>
+                    <input
+                        type="text"
+                        placeholder="Complaint title"
+                        value={title}
+                        maxLength={200}
+                        onChange={(e) => setTitle(e.target.value)}
+                        required
+                    />
+
+                    <textarea
+                        placeholder="Describe your issue..."
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        rows="4"
+                        required
+                    />
+
+                    <select
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                    >
+                        <option value="Electrical">Electrical</option>
+                        <option value="Plumbing">Plumbing</option>
+                        <option value="Water Supply">Water Supply</option>
+                        <option value="Lift">Lift</option>
+                        <option value="Sanitation">Sanitation</option>
+                        <option value="Road">Road</option>
+                        <option value="Street Light">Street Light</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                    <button type="submit">Submit Complaint</button>
+                </form>
+            </section>
+
+            <section className="resident-complaints-section">
+                <h2>My Complaints</h2>
+
+                {loading && <p>Loading your complaints...</p>}
+
+                {!loading && complaints.length === 0 && (
+                    <p>You haven't submitted any complaints yet.</p>
+                )}
+
+                {!loading && complaints.length > 0 && (
+                    <div className="resident-complaint-list">
+                        {complaints.map((complaint) => (
+                            <div
+                                className="resident-complaint-card"
+                                key={complaint.id}
+                            >
+                                <h3>{complaint.title}</h3>
+
+                                <div className="resident-complaint-info">
+                                    <span>Category: {complaint.category}</span>
+                                    <span>Priority: {complaint.priority}</span>
+                                    <span>
+                                        Status: {complaint.status.replaceAll("_", " ")}
+                                    </span>
+                                    <span>
+                                        Submitted:{" "}
+                                        {new Date(
+                                            complaint.created_at
+                                        ).toLocaleDateString()}
+                                    </span>
+                                </div>
+
+                                <div className="resident-history">
+                                    <h4>Complaint History</h4>
+
+                                    {(history[complaint.id] || []).length === 0 && (
+                                        <p>No history available yet.</p>
+                                    )}
+
+                                    {(history[complaint.id] || []).map(
+                                        (item, index) => (
+                                            <div
+                                                className="resident-history-item"
+                                                key={index}
+                                            >
+                                                <strong>
+                                                    {item.new_status.replaceAll("_", " ")}
+                                                </strong>
+                                                <p>{item.comment}</p>
+                                                <small>
+                                                    {new Date(
+                                                        item.created_at
+                                                    ).toLocaleString()}
+                                                </small>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+
+                                {(evidence[complaint.id] || []).length > 0 && (
+                                    <div className="resident-evidence">
+                                        <h4>Resolution Evidence</h4>
+
+                                        {evidence[complaint.id].map((item) => (
+                                            <p key={item.id}>
+                                                <a
+                                                    href={item.file_url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                >
+                                                    View Uploaded Evidence
+                                                </a>
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {complaint.status === "resolved" && (
+                                    <button
+                                        className="resident-action-button"
+                                        onClick={() =>
+                                            performAction(
+                                                complaint.id,
+                                                "confirm",
+                                                "Resolution confirmed. Complaint closed."
+                                            )
+                                        }
+                                    >
+                                        Confirm Resolution
+                                    </button>
+                                )}
+
+                                {complaint.status === "closed" && (
+                                    <div className="resident-feedback">
+                                        <h4>Share Your Feedback</h4>
+
+                                        {feedbackSubmitted[complaint.id] ? (
+                                            <p>Feedback submitted. Thank you!</p>
+                                        ) : (
+                                            <>
+                                                <label>Rating (1-5)</label>
+
+                                                <select
+                                                    value={ratings[complaint.id] || 5}
+                                                    onChange={(e) =>
+                                                        setRatings((previous) => ({
+                                                            ...previous,
+                                                            [complaint.id]: e.target.value
+                                                        }))
+                                                    }
+                                                >
+                                                    {[5, 4, 3, 2, 1].map((value) => (
+                                                        <option
+                                                            key={value}
+                                                            value={value}
+                                                        >
+                                                            {value} Star{value > 1 ? "s" : ""}
+                                                        </option>
+                                                    ))}
+                                                </select>
+
+                                                <textarea
+                                                    placeholder="Share your experience (optional)"
+                                                    value={comments[complaint.id] || ""}
+                                                    onChange={(e) =>
+                                                        setComments((previous) => ({
+                                                            ...previous,
+                                                            [complaint.id]: e.target.value
+                                                        }))
+                                                    }
+                                                    rows="2"
+                                                />
+
+                                                <button
+                                                    className="resident-action-button"
+                                                    onClick={() =>
+                                                        submitFeedback(complaint.id)
+                                                    }
+                                                >
+                                                    Submit Feedback
+                                                </button>
+                                            </>
+                                        )}
+
+                                        <button
+                                            className="resident-reopen-button"
+                                            onClick={() =>
+                                                performAction(
+                                                    complaint.id,
+                                                    "reopen",
+                                                    "Complaint reopened successfully."
+                                                )
+                                            }
+                                        >
+                                            Reopen Complaint
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </div>
+    );
+}
+
+export default ResidentDashboard;

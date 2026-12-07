@@ -219,3 +219,35 @@ def remove_organization_member(organization_id, user_id):
     return jsonify({
         "message": "Member removed successfully"
     }), 200
+
+# GET CURRENT USER'S ORGANIZATION ROLE
+@organization_bp.route("/<organization_id>/my-role", methods=["GET"])
+@jwt_required()
+def get_my_organization_role(organization_id):
+
+    current_user_id = get_jwt_identity()
+
+    membership = OrganizationMember.query.filter_by(
+        user_id=current_user_id,
+        organization_id=organization_id
+    ).first()
+
+    if not membership:
+        return jsonify({
+            "message": "You are not a member of this organization"
+        }), 404
+
+    organization = Organization.query.get(organization_id)
+
+    if not organization:
+        return jsonify({
+            "message": "Organization not found"
+        }), 404
+
+    return jsonify({
+        "message": "Organization role retrieved successfully",
+        "organization_id": organization_id,
+        "organization_name": organization.name,
+        "organization_type": organization.organization_type,
+        "role": membership.role
+    }), 200

@@ -24,8 +24,7 @@ CivicFix is a web-based complaint management system that helps residents report 
 
 **Authentication:** JWT
 
-```
-```
+``
 
 ## How to Run the Project
 

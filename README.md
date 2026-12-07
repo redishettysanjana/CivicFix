@@ -24,23 +24,7 @@ CivicFix is a web-based complaint management system that helps residents report 
 
 **Authentication:** JWT
 
-## Project Structure
 
-```text
-CivicFix/
-├── backend/
-│   └── app/
-│       ├── models/
-│       ├── routes/
-│       ├── services/
-│       └── utils/
-└── frontend/
-    └── src/
-        ├── assets/
-        ├── components/
-        ├── context/
-        ├── pages/
-        └── services/
 ```
 
 ## How to Run the Project

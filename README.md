@@ -1,11 +1,11 @@
 # CivicFix – Complaint Management System
 
-CivicFix is a web-based complaint management system that helps residents report issues to government departments and housing societies. It allows administrators to manage complaints, assign officers, and track resolution progress.
+CivicFix is a web-based complaint management system that helps residents report issues to Government departments and housing societies. It allows administrators to manage complaints, assign officers, and track resolution progress.
 
 ## Features
 
 - User registration and login
-- Role-based access for Residents, Admins, and Officers
+- Role-based access for Residents, Admins & Officers
 - Submit and track complaints
 - Admin dashboard for complaint management
 - Assign complaints to officers

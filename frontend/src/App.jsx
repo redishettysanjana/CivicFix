@@ -7,7 +7,7 @@ import Complaints from "./pages/Complaints";
 import OfficerDashboard from "./pages/OfficerDashboard";
 import ResidentDashboard from "./pages/ResidentDashboard";
 
-const organizationId = "db4d0685-680b-42c0-bc96-da50b312fe26";
+const organizationId = "eb5c2276-1ba4-4c95-ae3e-70f2db0523f1";
 
 function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(

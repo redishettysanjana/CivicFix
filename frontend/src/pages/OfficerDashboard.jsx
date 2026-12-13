@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import "../App.css";
 
-const organizationId = "eb5c2276-1ba4-4c95-ae3e-70f2db0523f1";
+const organizationId = "e21da867-6645-4bef-88c8-0d0d4a7f3ad4";
 
 function OfficerDashboard({ onLogout }) {
     const [complaints, setComplaints] = useState([]);

@@ -773,3 +773,553 @@ body {
     color: #15803d;
     margin-bottom: 15px;
 }
+
+
+/* ==============================
+   CIVICFIX HOME PAGE
+============================== */
+
+.home-page {
+    min-height: 100vh;
+    background: #ffffff;
+    color: #172554;
+    font-family: Arial, sans-serif;
+}
+
+.home-navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 7%;
+    background: white;
+    box-shadow: 0 2px 15px rgba(15, 23, 42, 0.05);
+}
+
+.home-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 25px;
+    font-weight: 800;
+    color: #1d4ed8;
+}
+
+.logo-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #2563eb;
+    color: white;
+}
+
+.home-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.home-nav-links a {
+    text-decoration: none;
+    color: #475569;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.home-nav-links a:hover {
+    color: #2563eb;
+}
+
+.home-login-btn,
+.home-register-btn,
+.hero-primary-btn,
+.hero-secondary-btn {
+    padding: 13px 23px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.home-login-btn {
+    background: white;
+    border: 1px solid #2563eb;
+    color: #2563eb;
+}
+
+.home-login-btn:hover {
+    background: #eff6ff;
+}
+
+.home-register-btn,
+.hero-primary-btn {
+    background: #2563eb;
+    color: white;
+    border: 1px solid #2563eb;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.2);
+}
+
+.home-register-btn:hover,
+.hero-primary-btn:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.home-hero {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: center;
+    gap: 50px;
+    padding: 90px 8%;
+    background: linear-gradient(120deg, #eff6ff, #ffffff, #eef2ff);
+}
+
+.hero-content {
+    max-width: 650px;
+}
+
+.hero-tag {
+    display: inline-block;
+    padding: 9px 14px;
+    border-radius: 30px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    margin-bottom: 25px;
+}
+
+.hero-content h1 {
+    font-size: clamp(38px, 5vw, 62px);
+    line-height: 1.13;
+    letter-spacing: -2px;
+    color: #172554;
+    margin-bottom: 24px;
+}
+
+.hero-content h1 span {
+    color: #2563eb;
+}
+
+.hero-content > p {
+    max-width: 550px;
+    color: #64748b;
+    font-size: 17px;
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.hero-primary-btn {
+    padding: 15px 27px;
+}
+
+.hero-secondary-btn {
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 15px 27px;
+}
+
+.hero-secondary-btn:hover {
+    background: #f8fafc;
+}
+
+.hero-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 35px;
+    color: #475569;
+    font-size: 12px;
+}
+
+.hero-trust span {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.hero-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.hero-illustration {
+    width: 100%;
+    max-width: 420px;
+    padding: 45px 30px;
+    border-radius: 25px;
+    text-align: center;
+    background: linear-gradient(145deg, #2563eb, #1e40af);
+    color: white;
+    box-shadow: 0 25px 60px rgba(37, 99, 235, 0.22);
+}
+
+.illustration-icon {
+    font-size: 90px;
+    margin-bottom: 20px;
+}
+
+.hero-illustration h2 {
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.hero-illustration > p {
+    color: #dbeafe;
+    line-height: 1.6;
+}
+
+.illustration-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 35px;
+    padding-top: 25px;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.illustration-stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.illustration-stats strong {
+    font-size: 25px;
+}
+
+.illustration-stats span {
+    font-size: 12px;
+    color: #dbeafe;
+}
+
+.home-features {
+    padding: 85px 8%;
+    background: white;
+}
+
+.section-heading {
+    text-align: center;
+    max-width: 650px;
+    margin: 0 auto 45px;
+}
+
+.section-heading > span {
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.section-heading h2 {
+    font-size: 34px;
+    color: #172554;
+    margin: 15px 0;
+}
+
+.section-heading p {
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.feature-card {
+    padding: 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: #ffffff;
+    transition: 0.25s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 15px 35px rgba(15, 23, 42, 0.08);
+    border-color: #bfdbfe;
+}
+
+.feature-icon {
+    font-size: 35px;
+    margin-bottom: 20px;
+}
+
+.feature-card h3 {
+    color: #172554;
+    font-size: 19px;
+    margin-bottom: 12px;
+}
+
+.feature-card p {
+    color: #64748b;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.home-about {
+    padding: 75px 20px;
+    text-align: center;
+    background: #eff6ff;
+}
+
+.home-about h2 {
+    color: #172554;
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.home-about p {
+    max-width: 600px;
+    margin: 0 auto 25px;
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.home-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    padding: 25px 8%;
+    background: #172554;
+    color: #dbeafe;
+    font-size: 13px;
+}
+
+.home-footer strong {
+    font-size: 20px;
+    color: white;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 850px) {
+    .home-hero {
+        grid-template-columns: 1fr;
+        padding: 65px 7%;
+    }
+
+    .hero-visual {
+        margin-top: 20px;
+    }
+
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .home-navbar {
+        padding: 16px 5%;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .home-nav-links {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .home-nav-links a {
+        display: none;
+    }
+
+    .home-login-btn,
+    .home-register-btn {
+        padding: 10px 13px;
+    }
+
+    .home-hero {
+        padding: 50px 6%;
+    }
+
+    .hero-content h1 {
+        font-size: 39px;
+    }
+
+    .hero-content > p {
+        font-size: 15px;
+    }
+
+    .hero-trust {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .section-heading h2 {
+        font-size: 27px;
+    }
+
+    .home-about h2 {
+        font-size: 26px;
+    }
+
+    .home-footer {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+
+/* ==============================
+   CIVICFIX LOGIN AND REGISTER
+============================== */
+
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 15px;
+    background: linear-gradient(135deg, #dbeafe, #eff6ff, #e0e7ff);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 42px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(30, 64, 175, 0.12);
+}
+
+.auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 35px;
+    color: #1d4ed8;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.auth-card h1 {
+    color: #172554;
+    text-align: center;
+    font-size: 29px;
+    margin-bottom: 12px;
+}
+
+.auth-subtitle {
+    color: #64748b;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.auth-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.auth-card label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.auth-card input {
+    width: 100%;
+    padding: 14px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    outline: none;
+    font-size: 14px;
+    transition: 0.2s ease;
+}
+
+.auth-card input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.auth-button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.25s ease;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.2);
+}
+
+.auth-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 22px rgba(37, 99, 235, 0.3);
+}
+
+.auth-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.auth-error {
+    color: #dc2626;
+    background: #fef2f2;
+    padding: 11px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.auth-success {
+    color: #15803d;
+    background: #f0fdf4;
+    padding: 11px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.auth-switch {
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 25px;
+}
+
+.auth-switch button {
+    border: none;
+    background: transparent;
+    color: #2563eb;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.auth-switch button:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 28px 22px;
+    }
+
+    .auth-card h1 {
+        font-size: 25px;
+    }
+}

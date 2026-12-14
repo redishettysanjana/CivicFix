@@ -1,7 +1,11 @@
+
 import { useEffect, useState } from "react";
 import api from "./services/api";
 
+import Home from "./pages/Home";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
+
 import Dashboard from "./pages/Dashboard";
 import Complaints from "./pages/Complaints";
 import OfficerDashboard from "./pages/OfficerDashboard";
@@ -16,6 +20,7 @@ function App() {
 
     const [role, setRole] = useState("");
     const [activePage, setActivePage] = useState("dashboard");
+    const [publicPage, setPublicPage] = useState("home");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -52,26 +57,61 @@ function App() {
         fetchRole();
     }, [isLoggedIn]);
 
+    const handleLogin = () => {
+        setLoading(true);
+        setError("");
+        setIsLoggedIn(true);
+    };
+
     const handleLogout = () => {
         localStorage.removeItem("access_token");
         setIsLoggedIn(false);
         setRole("");
         setActivePage("dashboard");
+        setPublicPage("home");
         setError("");
         setLoading(false);
     };
 
+    // PUBLIC PAGES
+
     if (!isLoggedIn) {
-        return <Login onLogin={() => {
-            setLoading(true);
-            setError("");
-            setIsLoggedIn(true);
-        }} />;
+        if (publicPage === "login") {
+            return (
+                <Login
+                    onLogin={handleLogin}
+                    onRegister={() => setPublicPage("register")}
+                />
+            );
+        }
+
+        if (publicPage === "register") {
+            return (
+                <Register
+                    onLogin={() => setPublicPage("login")}
+                />
+            );
+        }
+
+        return (
+            <Home
+                onLogin={() => setPublicPage("login")}
+                onRegister={() => setPublicPage("register")}
+            />
+        );
     }
 
+    // LOADING
+
     if (loading) {
-        return <p className="dashboard-message">Loading your dashboard...</p>;
+        return (
+            <p className="dashboard-message">
+                Loading your dashboard...
+            </p>
+        );
     }
+
+    // ERROR
 
     if (error) {
         return (
@@ -82,9 +122,13 @@ function App() {
         );
     }
 
+    // OFFICER DASHBOARD
+
     if (role === "officer") {
         return <OfficerDashboard onLogout={handleLogout} />;
     }
+
+    // ADMIN DASHBOARD
 
     if (role === "admin") {
         return (
@@ -121,8 +165,10 @@ function App() {
         );
     }
 
+    // RESIDENT DASHBOARD
+
     if (role === "resident") {
-      return <ResidentDashboard onLogout={handleLogout} />;
+        return <ResidentDashboard onLogout={handleLogout} />;
     }
 
     return (

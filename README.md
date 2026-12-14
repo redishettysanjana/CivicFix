@@ -1,32 +1,70 @@
-# CivicFix – Complaint Management System
+# CivicFix – Community Complaint Management System
 
-CivicFix is a web-based complaint management system that helps residents report issues to Government departments and housing societies. It allows administrators to manage complaints, assign officers, and track resolution progress.
+**CivicFix** is a web-based community complaint management system designed to simplify how residents report and track issues related to government departments and housing societies.
+
+The platform connects residents, administrators, and officers through a centralized system that improves complaint tracking, assignment, communication, and resolution.
+
+## Live Demo
+
+**Website:** https://civic-fix-gray.vercel.app/
 
 ## Features
 
-- User registration and login
-- Role-based access for Residents, Admins & Officers
-- Submit and track complaints
-- Admin dashboard for complaint management
-- Assign complaints to officers
-- Update complaint status and track progress
-- Upload resolution evidence
-- Resident feedback and complaint reopening
-- Notifications and complaint history
+### User Authentication
+- User registration and login.
+- Secure authentication using JWT.
+- Role-based access to dashboards.
 
-## Tech Stack
+### Resident
+- Submit community complaints.
+- Track complaint status and history.
+- View complaint updates and notifications.
+- Confirm complaint resolution.
+- Reopen complaints when necessary.
+- Submit feedback.
 
-**Frontend:** React.js, Vite, JavaScript, Axios
+### Administrator
+- View complaint statistics and dashboard.
+- Manage complaints.
+- Assign complaints to officers.
+- Manage departments and organization members.
+- Monitor complaint progress and audit logs.
+- Configure escalation rules.
 
-**Backend:** Python, Flask, Flask REST APIs
+### Officer
+- View assigned complaints.
+- Update complaint status.
+- Upload evidence for completed work.
+- Track assigned tasks.
 
-**Database:** PostgreSQL, SQLAlchemy
+## Technology Stack
 
-**Authentication:** JWT
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Flask | Backend framework |
+| React.js | Frontend development |
+| JavaScript | Frontend functionality |
+| HTML & CSS | User interface |
+| PostgreSQL | Database |
+| SQLAlchemy | Database ORM |
+| JWT | Authentication |
+| Axios | API communication |
+| Vercel | Frontend deployment |
+| Render | Backend deployment |
+
+## Project Architecture
+
+CivicFix follows a frontend-backend architecture.
+
+- **Frontend:** React.js application for user interaction.
+- **Backend:** Flask REST API for business logic and authentication.
+- **Database:** PostgreSQL for storing users, organizations, complaints, and related records.
 
 
+```
 
-## How to Run the Project
+## Running the Project Locally
 
 ### 1. Clone the repository
 
@@ -48,19 +86,24 @@ Activate the virtual environment on Windows:
 .\venv\Scripts\Activate
 ```
 
-Install dependencies:
+Install the backend dependencies:
 
 ```bash
-pip install -r requirements.txt
+pip install Flask Flask-Cors Flask-JWT-Extended Flask-Migrate Flask-SQLAlchemy psycopg2-binary python-dotenv
 ```
 
-Configure your PostgreSQL database and environment variables, then run:
+Configure the required environment variables in `backend/.env`:
+
+```env
+SECRET_KEY=your_secret_key
+DATABASE_URL=your_postgresql_database_url
+```
+
+Start Flask:
 
 ```bash
 python run.py
 ```
-
-Backend runs at `http://127.0.0.1:5000`.
 
 ### 3. Start the Frontend
 
@@ -69,7 +112,26 @@ Open another terminal:
 ```bash
 cd frontend
 npm install
+```
+
+Configure the frontend API URL in `frontend/.env`:
+
+```env
+VITE_API_URL=http://127.0.0.1:5000/api
+```
+
+Start React:
+
+```bash
 npm run dev
 ```
 
-Frontend runs at the local URL displayed by Vite.
+Open the local URL displayed in your terminal.
+
+## Future Enhancements
+
+- Email and SMS notifications.
+- Improved complaint analytics.
+- Map-based complaint locations.
+- Mobile-friendly experience.
+- Automated complaint prioritization.

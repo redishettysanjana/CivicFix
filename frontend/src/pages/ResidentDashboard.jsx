@@ -54,12 +54,28 @@ function ResidentDashboard({ onLogout, organizationId }) {
             }, 60000);
 
         } catch (err) {
-            previewWindow.close();
+            console.error("Evidence viewing error:", err);
 
-            setError(
-                err.response?.data?.message ||
-                "Unable to view evidence"
-            );
+            let errorMessage = "Unable to view evidence";
+
+            if (err.response?.data instanceof Blob) {
+                const errorText = await err.response.data.text();
+
+                try {
+                    const errorData = JSON.parse(errorText);
+                    errorMessage = errorData.message || errorMessage;
+                } catch {
+                    errorMessage = errorText || errorMessage;
+                }
+            } else {
+                errorMessage =
+                    err.response?.data?.message || errorMessage;
+            }
+
+            previewWindow.document.body.innerHTML = "";
+            previewWindow.document.body.textContent = errorMessage;
+
+            setError(errorMessage);
         }
     };
 

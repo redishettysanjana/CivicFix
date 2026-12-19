@@ -3,9 +3,7 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import "../App.css";
 
-const organizationId = "e21da867-6645-4bef-88c8-0d0d4a7f3ad4";
-
-function Complaints() {
+function Complaints({ organizationId }) {
     const [complaints, setComplaints] = useState([]);
     const [officers, setOfficers] = useState([]);
 
@@ -60,8 +58,10 @@ function Complaints() {
     };
 
     useEffect(() => {
-        fetchData();
-    }, []);
+        if (organizationId) {
+            fetchData();
+        }
+    }, [organizationId]);
 
     const openComplaintDetails = async (complaintId) => {
         setDetailsLoading(true);
@@ -480,13 +480,13 @@ function Complaints() {
                                     <td>{complaint.category}</td>
 
                                     <td>
-                                        <span className="priority-label">
+                                        <span className={`priority-label priority-${complaint.priority.toLowerCase()}`}>
                                             {complaint.priority}
                                         </span>
                                     </td>
 
                                     <td>
-                                        <span className="status-label">
+                                        <span className={`status-label status-${complaint.status}`}>
                                             {complaint.status.replaceAll("_", " ")}
                                         </span>
                                     </td>

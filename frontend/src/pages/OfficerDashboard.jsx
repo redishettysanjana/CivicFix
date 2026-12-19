@@ -3,12 +3,11 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import "../App.css";
 
-const organizationId = "e21da867-6645-4bef-88c8-0d0d4a7f3ad4";
-
-function OfficerDashboard({ onLogout }) {
+function OfficerDashboard({ onLogout, organizationId }) {
     const [complaints, setComplaints] = useState([]);
     const [evidence, setEvidence] = useState({});
     const [selectedFiles, setSelectedFiles] = useState({});
+    const [expandedComplaints, setExpandedComplaints] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
@@ -64,8 +63,54 @@ function OfficerDashboard({ onLogout }) {
     };
 
     useEffect(() => {
-        fetchAssignments();
-    }, []);
+        if (organizationId) {
+            fetchAssignments();
+        }
+    }, [organizationId]);
+
+    const toggleComplaint = (complaintId) => {
+        setExpandedComplaints((previous) => ({
+            ...previous,
+            [complaintId]: !previous[complaintId]
+        }));
+    };
+
+    const viewEvidence = async (complaintId, evidenceId) => {
+        const previewWindow = window.open("", "_blank");
+
+        if (!previewWindow) {
+            setError("Please allow pop-ups to view evidence.");
+            return;
+        }
+
+        try {
+            setError("");
+
+            const response = await api.get(
+                `/complaints/${organizationId}/${complaintId}/evidence/${evidenceId}/file`,
+                {
+                    headers: authHeaders,
+                    responseType: "blob"
+                }
+            );
+
+            const fileURL = URL.createObjectURL(response.data);
+
+            previewWindow.location.href = fileURL;
+
+            setTimeout(() => {
+                URL.revokeObjectURL(fileURL);
+            }, 60000);
+
+        } catch (err) {
+            previewWindow.close();
+
+            setError(
+                err.response?.data?.message ||
+                "Unable to view evidence"
+            );
+        }
+    };
 
     const updateStatus = async (complaint, newStatus) => {
         setProcessingId(complaint.id);
@@ -75,12 +120,8 @@ function OfficerDashboard({ onLogout }) {
         try {
             await api.put(
                 `/complaints/${organizationId}/${complaint.id}/status`,
-                {
-                    status: newStatus
-                },
-                {
-                    headers: authHeaders
-                }
+                { status: newStatus },
+                { headers: authHeaders }
             );
 
             setMessage(
@@ -191,6 +232,9 @@ function OfficerDashboard({ onLogout }) {
                             const isProcessing =
                                 processingId === complaint.id;
 
+                            const isExpanded =
+                                expandedComplaints[complaint.id];
+
                             return (
                                 <div
                                     className="officer-complaint-card"
@@ -198,15 +242,9 @@ function OfficerDashboard({ onLogout }) {
                                 >
                                     <h3>{complaint.title}</h3>
 
-                                    <p>{complaint.description}</p>
-
                                     <div className="officer-complaint-info">
                                         <span>
                                             Category: {complaint.category}
-                                        </span>
-
-                                        <span>
-                                            Priority: {complaint.priority}
                                         </span>
 
                                         <span>
@@ -214,90 +252,120 @@ function OfficerDashboard({ onLogout }) {
                                         </span>
                                     </div>
 
-                                    {complaint.status === "assigned" && (
-                                        <button
-                                            className="officer-action-button"
-                                            disabled={isProcessing}
-                                            onClick={() =>
-                                                updateStatus(
-                                                    complaint,
-                                                    "in_progress"
-                                                )
-                                            }
-                                        >
-                                            Start Working
-                                        </button>
-                                    )}
+                                    <button
+                                        className="officer-action-button"
+                                        onClick={() =>
+                                            toggleComplaint(complaint.id)
+                                        }
+                                    >
+                                        {isExpanded
+                                            ? "Hide Details"
+                                            : "View Details"}
+                                    </button>
 
-                                    {complaint.status === "in_progress" && (
-                                        <div className="officer-evidence-section">
-                                            <h4>Resolution Evidence</h4>
+                                    {isExpanded && (
+                                        <div className="officer-complaint-details">
+                                            <p>
+                                                <strong>Description:</strong>
+                                            </p>
 
-                                            <input
-                                                type="file"
-                                                accept=".png,.jpg,.jpeg,.pdf"
-                                                onChange={(e) =>
-                                                    setSelectedFiles((previous) => ({
-                                                        ...previous,
-                                                        [complaint.id]:
-                                                            e.target.files[0] || null
-                                                    }))
-                                                }
-                                            />
-
-                                            <button
-                                                className="officer-action-button"
-                                                disabled={
-                                                    isProcessing ||
-                                                    !selectedFiles[complaint.id]
-                                                }
-                                                onClick={() =>
-                                                    uploadEvidence(complaint.id)
-                                                }
-                                            >
-                                                Upload Evidence
-                                            </button>
+                                            <p>{complaint.description}</p>
 
                                             <p>
-                                                Uploaded evidence: {complaintEvidence.length}
+                                                <strong>Priority:</strong>{" "}
+                                                {complaint.priority}
                                             </p>
 
-                                            {complaintEvidence.map((item) => (
-                                                <div key={item.id}>
-                                                    <a
-                                                        href={item.file_url}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                    >
-                                                        View Evidence
-                                                    </a>
-                                                </div>
-                                            ))}
+                                            {complaint.status === "assigned" && (
+                                                <button
+                                                    className="officer-action-button"
+                                                    disabled={isProcessing}
+                                                    onClick={() =>
+                                                        updateStatus(
+                                                            complaint,
+                                                            "in_progress"
+                                                        )
+                                                    }
+                                                >
+                                                    Start Working
+                                                </button>
+                                            )}
 
-                                            <button
-                                                className="officer-action-button"
-                                                disabled={
-                                                    isProcessing ||
-                                                    complaintEvidence.length === 0
-                                                }
-                                                onClick={() =>
-                                                    updateStatus(
-                                                        complaint,
-                                                        "resolved"
-                                                    )
-                                                }
-                                            >
-                                                Mark as Resolved
-                                            </button>
+                                            {complaint.status === "in_progress" && (
+                                                <div className="officer-evidence-section">
+                                                    <h4>Resolution Evidence</h4>
+
+                                                    <input
+                                                        type="file"
+                                                        accept=".png,.jpg,.jpeg,.pdf"
+                                                        onChange={(e) =>
+                                                            setSelectedFiles((previous) => ({
+                                                                ...previous,
+                                                                [complaint.id]:
+                                                                    e.target.files[0] || null
+                                                            }))
+                                                        }
+                                                    />
+
+                                                    <button
+                                                        className="officer-action-button"
+                                                        disabled={
+                                                            isProcessing ||
+                                                            !selectedFiles[complaint.id]
+                                                        }
+                                                        onClick={() =>
+                                                            uploadEvidence(complaint.id)
+                                                        }
+                                                    >
+                                                        Upload Evidence
+                                                    </button>
+
+                                                    <p>
+                                                        Uploaded evidence: {complaintEvidence.length}
+                                                    </p>
+
+                                                    {complaintEvidence.map((item) => (
+                                                        <div key={item.id}>
+                                                            <button
+                                                                className="officer-action-button"
+                                                                onClick={() =>
+                                                                    viewEvidence(
+                                                                        complaint.id,
+                                                                        item.id
+                                                                    )
+                                                                }
+                                                            >
+                                                                View Evidence
+                                                            </button>
+                                                        </div>
+                                                    ))}
+
+                                                    <button
+                                                        className="officer-action-button"
+                                                        disabled={
+                                                            isProcessing ||
+                                                            complaintEvidence.length === 0
+                                                        }
+                                                        onClick={() =>
+                                                            updateStatus(
+                                                                complaint,
+                                                                "resolved"
+                                                            )
+                                                        }
+                                                    >
+                                                        Mark as Resolved
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {complaint.status !== "assigned" &&
+                                                complaint.status !== "in_progress" && (
+                                                    <p className="officer-readonly">
+                                                        No further actions available for this complaint.
+                                                    </p>
+                                                )}
                                         </div>
                                     )}
-
-                                    {complaint.status !== "assigned" &&
-                                        complaint.status !== "in_progress" && (
-                                            <p className="officer-readonly">
-                                                No further actions available for this complaint.
-                                            </p>
-                                        )}
 
                                     {isProcessing && (
                                         <p>Processing...</p>

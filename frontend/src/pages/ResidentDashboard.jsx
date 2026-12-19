@@ -3,9 +3,7 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import "../App.css";
 
-const organizationId = "e21da867-6645-4bef-88c8-0d0d4a7f3ad4";
-
-function ResidentDashboard({ onLogout }) {
+function ResidentDashboard({ onLogout, organizationId }) {
     const [complaints, setComplaints] = useState([]);
     const [history, setHistory] = useState({});
     const [evidence, setEvidence] = useState({});
@@ -27,6 +25,42 @@ function ResidentDashboard({ onLogout }) {
 
     const authHeaders = {
         Authorization: `Bearer ${token}`
+    };
+
+    const viewEvidence = async (complaintId, evidenceId) => {
+        const previewWindow = window.open("", "_blank");
+
+        if (!previewWindow) {
+            setError("Please allow pop-ups to view evidence.");
+            return;
+        }
+
+        try {
+            setError("");
+
+            const response = await api.get(
+                `/complaints/${organizationId}/${complaintId}/evidence/${evidenceId}/file`,
+                {
+                    headers: authHeaders,
+                    responseType: "blob"
+                }
+            );
+
+            const fileURL = URL.createObjectURL(response.data);
+            previewWindow.location.href = fileURL;
+
+            setTimeout(() => {
+                URL.revokeObjectURL(fileURL);
+            }, 60000);
+
+        } catch (err) {
+            previewWindow.close();
+
+            setError(
+                err.response?.data?.message ||
+                "Unable to view evidence"
+            );
+        }
     };
 
     const fetchNotifications = async () => {
@@ -154,9 +188,11 @@ function ResidentDashboard({ onLogout }) {
     };
 
     useEffect(() => {
-        fetchComplaints();
-        fetchNotifications();
-    }, []);
+        if (organizationId) {
+            fetchComplaints();
+            fetchNotifications();
+        }
+    }, [organizationId]);
 
     const submitComplaint = async (e) => {
         e.preventDefault();
@@ -429,21 +465,25 @@ function ResidentDashboard({ onLogout }) {
                                 </div>
 
                                 {(evidence[complaint.id] || []).length > 0 && (
+
                                     <div className="resident-evidence">
                                         <h4>Resolution Evidence</h4>
 
-                                        {evidence[complaint.id].map((item) => (
-                                            <p key={item.id}>
-                                                <a
-                                                    href={item.file_url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
+                                        <div className="resident-evidence-list">
+                                            {evidence[complaint.id].map((item) => (
+                                                <button
+                                                    key={item.id}
+                                                    className="resident-action-button"
+                                                    onClick={() =>
+                                                        viewEvidence(complaint.id, item.id)
+                                                    }
                                                 >
                                                     View Uploaded Evidence
-                                                </a>
-                                            </p>
-                                        ))}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
+
                                 )}
 
                                 {complaint.status === "resolved" && (

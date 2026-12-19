@@ -21,6 +21,7 @@ def create_app():
     from app.models.user import User
     from app.models.department import Department
     from app.models.organization_member import OrganizationMember
+    from app.models.organization_join_request import OrganizationJoinRequest
     from app.models.complaint import Complaint
     from app.models.complaint_assignment import ComplaintAssignment
     from app.models.complaint_update import ComplaintUpdate

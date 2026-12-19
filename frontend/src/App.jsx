@@ -5,17 +5,20 @@ import api from "./services/api";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import OrganizationOnboarding from "./pages/OrganizationOnboarding";
 
 import Dashboard from "./pages/Dashboard";
 import Complaints from "./pages/Complaints";
 import OfficerDashboard from "./pages/OfficerDashboard";
 import ResidentDashboard from "./pages/ResidentDashboard";
 
-const organizationId = "e21da867-6645-4bef-88c8-0d0d4a7f3ad4";
-
 function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(
         Boolean(localStorage.getItem("access_token"))
+    );
+
+    const [organizationId, setOrganizationId] = useState(
+        localStorage.getItem("civicfix_org_id") || ""
     );
 
     const [role, setRole] = useState("");
@@ -23,6 +26,7 @@ function App() {
     const [publicPage, setPublicPage] = useState("home");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
     useEffect(() => {
         if (!isLoggedIn) {
@@ -30,45 +34,81 @@ function App() {
             return;
         }
 
-        const fetchRole = async () => {
-            try {
-                const token = localStorage.getItem("access_token");
+        const fetchOrganizationAndRole = async () => {
+            setLoading(true);
+            setError("");
 
-                const response = await api.get(
-                    `/organizations/${organizationId}/my-role`,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`
-                        }
-                    }
+            try {
+                // Fetch the logged-in user's organization
+                const organizationResponse = await api.get(
+                    "/organizations/my-organizations"
                 );
 
-                setRole(response.data.role);
+                const organizations =
+                    organizationResponse.data.organizations || [];
+
+                // User has not joined or created an organization
+                if (organizations.length === 0) {
+                    localStorage.removeItem("civicfix_org_id");
+                    setOrganizationId("");
+                    setRole("");
+                    setNeedsOnboarding(true);
+                    return;
+                }
+
+                // Each user belongs to one organization
+                const organization = organizations[0];
+
+                localStorage.setItem(
+                    "civicfix_org_id",
+                    organization.id
+                );
+
+                setOrganizationId(organization.id);
+                setRole(organization.role);
+                setNeedsOnboarding(false);
+
             } catch (err) {
                 setError(
                     err.response?.data?.message ||
-                    "Unable to identify your organization role"
+                    "Unable to load your organization."
                 );
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchRole();
+        fetchOrganizationAndRole();
     }, [isLoggedIn]);
 
     const handleLogin = () => {
         setLoading(true);
         setError("");
+        setNeedsOnboarding(false);
         setIsLoggedIn(true);
+    };
+
+    const handleOrganizationComplete = (newOrganizationId) => {
+        localStorage.setItem(
+            "civicfix_org_id",
+            newOrganizationId
+        );
+
+        setOrganizationId(newOrganizationId);
+        setNeedsOnboarding(false);
+        setLoading(true);
     };
 
     const handleLogout = () => {
         localStorage.removeItem("access_token");
+        localStorage.removeItem("civicfix_org_id");
+
         setIsLoggedIn(false);
+        setOrganizationId("");
         setRole("");
         setActivePage("dashboard");
         setPublicPage("home");
+        setNeedsOnboarding(false);
         setError("");
         setLoading(false);
     };
@@ -122,10 +162,26 @@ function App() {
         );
     }
 
+    // ORGANIZATION ONBOARDING
+
+    if (needsOnboarding) {
+        return (
+            <OrganizationOnboarding
+                onComplete={handleOrganizationComplete}
+                onLogout={handleLogout}
+            />
+        );
+    }
+
     // OFFICER DASHBOARD
 
     if (role === "officer") {
-        return <OfficerDashboard onLogout={handleLogout} />;
+        return (
+            <OfficerDashboard
+                onLogout={handleLogout}
+                organizationId={organizationId}
+            />
+        );
     }
 
     // ADMIN DASHBOARD
@@ -135,14 +191,18 @@ function App() {
             <div>
                 <nav className="main-navigation">
                     <button
-                        className={activePage === "dashboard" ? "active" : ""}
+                        className={
+                            activePage === "dashboard" ? "active" : ""
+                        }
                         onClick={() => setActivePage("dashboard")}
                     >
                         Dashboard
                     </button>
 
                     <button
-                        className={activePage === "complaints" ? "active" : ""}
+                        className={
+                            activePage === "complaints" ? "active" : ""
+                        }
                         onClick={() => setActivePage("complaints")}
                     >
                         Manage Complaints
@@ -157,9 +217,9 @@ function App() {
                 </nav>
 
                 {activePage === "dashboard" ? (
-                    <Dashboard />
+                    <Dashboard organizationId={organizationId} />
                 ) : (
-                    <Complaints />
+                    <Complaints organizationId={organizationId} />
                 )}
             </div>
         );
@@ -168,7 +228,12 @@ function App() {
     // RESIDENT DASHBOARD
 
     if (role === "resident") {
-        return <ResidentDashboard onLogout={handleLogout} />;
+        return (
+            <ResidentDashboard
+                onLogout={handleLogout}
+                organizationId={organizationId}
+            />
+        );
     }
 
     return (

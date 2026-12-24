@@ -75,19 +75,19 @@ CivicFix follows a frontend-backend architecture.
 ## Application Screenshots
 
 ### Home Page
-<img src="docs/screenshots/home.png" width="800">
+![CivicFix Home Page](home.png)
 
 ### Admin Dashboard
-<img src="docs/screenshots/admin-dashboard.png" width="800">
+![Admin Dashboard](admin-dashboard.png)
 
 ### Resident Dashboard
-<img src="docs/screenshots/resident-dashboard.png" width="800">
+![Resident Dashboard](resident-dashboard.png)
 
 ### Officer Dashboard
-<img src="docs/screenshots/officer-dashboard.png" width="800">
+![Officer Dashboard](officer-dashboard.png)
 
 ### Complaint Management
-<img src="docs/screenshots/complaints.png" width="800">
+![Complaint Management](complaints.png)
 
 ## Future Enhancements
 

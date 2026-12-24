@@ -268,6 +268,61 @@ function ResidentDashboard({ onLogout, organizationId }) {
         }
     };
 
+    const editComplaint = async (complaint) => {
+        const title = window.prompt("Enter complaint title:", complaint.title);
+        if (title === null) return;
+
+        const description = window.prompt(
+            "Enter complaint description:",
+            complaint.description || ""
+        );
+        if (description === null) return;
+
+        const category = window.prompt(
+            "Enter complaint category:",
+            complaint.category
+        );
+        if (category === null) return;
+
+        try {
+            await api.put(
+                `/complaints/${organizationId}/${complaint.id}`,
+                { title, description, category },
+                { headers: authHeaders }
+            );
+
+            setMessage("Complaint updated successfully.");
+            await fetchComplaints();
+        } catch (err) {
+            setError(
+                err.response?.data?.message || "Unable to update complaint"
+            );
+        }
+    };
+
+    const cancelComplaint = async (complaintId) => {
+        if (!window.confirm("Are you sure you want to cancel this complaint?")) {
+            return;
+        }
+
+        setError("");
+        setMessage("");
+
+        try {
+            await api.delete(
+                `/complaints/${organizationId}/${complaintId}`,
+                { headers: authHeaders }
+            );
+
+            setMessage("Complaint cancelled successfully.");
+            await fetchComplaints();
+        } catch (err) {
+            setError(
+                err.response?.data?.message || "Unable to cancel complaint"
+            );
+        }
+    };
+
     const submitFeedback = async (complaintId) => {
         setError("");
         setMessage("");
@@ -446,6 +501,24 @@ function ResidentDashboard({ onLogout, organizationId }) {
                                 key={complaint.id}
                             >
                                 <h3>{complaint.title}</h3>
+
+                                {complaint.status === "submitted" && (
+                                    <div className="resident-complaint-actions">
+                                        <button
+                                            className="resident-action-button"
+                                            onClick={() => editComplaint(complaint)}
+                                        >
+                                            Edit Complaint
+                                        </button>
+
+                                        <button
+                                            className="resident-action-button resident-cancel-button"
+                                            onClick={() => cancelComplaint(complaint.id)}
+                                        >
+                                            Cancel Complaint
+                                        </button>
+                                    </div>
+                                )}
 
                                 <div className="resident-complaint-info">
                                     <span>Category: {complaint.category}</span>

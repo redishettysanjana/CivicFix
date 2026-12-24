@@ -279,11 +279,6 @@ function Complaints({ organizationId }) {
                         </div>
 
                         <div>
-                            <span>Priority</span>
-                            <strong>{selectedComplaint.priority}</strong>
-                        </div>
-
-                        <div>
                             <span>Status</span>
                             <strong>
                                 {selectedComplaint.status.replaceAll("_", " ")}
@@ -456,7 +451,6 @@ function Complaints({ organizationId }) {
                         <tr>
                             <th>Complaint</th>
                             <th>Category</th>
-                            <th>Priority</th>
                             <th>Status</th>
                             <th>Date</th>
                         </tr>
@@ -479,11 +473,6 @@ function Complaints({ organizationId }) {
 
                                     <td>{complaint.category}</td>
 
-                                    <td>
-                                        <span className={`priority-label priority-${complaint.priority.toLowerCase()}`}>
-                                            {complaint.priority}
-                                        </span>
-                                    </td>
 
                                     <td>
                                         <span className={`status-label status-${complaint.status}`}>

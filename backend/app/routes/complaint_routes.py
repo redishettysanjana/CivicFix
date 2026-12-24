@@ -30,8 +30,6 @@ def create_notification(user_id, complaint_id, message):
 
 
 # SUBMIT COMPLAINT
-
-
 @complaint_bp.route("/<organization_id>", methods=["POST"])
 @jwt_required()
 def submit_complaint(organization_id):
@@ -124,11 +122,127 @@ def submit_complaint(organization_id):
         ),
         201,
     )
+    # Resident edits a complaint before it is assigned or reviewed
+
+
+@complaint_bp.route("/<organization_id>/<complaint_id>", methods=["PUT"])
+@jwt_required()
+def edit_complaint(organization_id, complaint_id):
+
+    current_user_id = get_jwt_identity()
+
+    complaint = Complaint.query.filter_by(
+        id=complaint_id, organization_id=organization_id
+    ).first()
+
+    if not complaint:
+        return jsonify({"message": "Complaint not found"}), 404
+
+    if complaint.reported_by != current_user_id:
+        return jsonify({"message": "You can only edit your own complaints"}), 403
+
+    if complaint.status != "submitted":
+        return jsonify({"message": "Only submitted complaints can be edited"}), 400
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"message": "Request body is required"}), 400
+
+    title = data.get("title")
+    description = data.get("description")
+    category = data.get("category")
+
+    if not isinstance(title, str) or not title.strip():
+        return jsonify({"message": "Valid title is required"}), 400
+
+    if not isinstance(description, str) or not description.strip():
+        return jsonify({"message": "Valid description is required"}), 400
+
+    if not isinstance(category, str) or not category.strip():
+        return jsonify({"message": "Valid category is required"}), 400
+
+    if len(title.strip()) > 200:
+        return jsonify({"message": "Title cannot exceed 200 characters"}), 400
+
+    if len(category.strip()) > 100:
+        return jsonify({"message": "Category cannot exceed 100 characters"}), 400
+
+    complaint.title = title.strip()
+    complaint.description = description.strip()
+    complaint.category = category.strip()
+
+    audit = AuditLog(
+        user_id=current_user_id,
+        organization_id=organization_id,
+        action="complaint_updated",
+        entity_type="complaint",
+        entity_id=complaint.id,
+        details="Resident edited complaint details",
+    )
+
+    db.session.add(audit)
+    db.session.commit()
+
+    return jsonify({"message": "Complaint updated successfully"}), 200
+
+
+# Resident cancels a complaint before it enters review
+@complaint_bp.route("/<organization_id>/<complaint_id>", methods=["DELETE"])
+@jwt_required()
+def cancel_complaint(organization_id, complaint_id):
+
+    current_user_id = get_jwt_identity()
+
+    complaint = Complaint.query.filter_by(
+        id=complaint_id, organization_id=organization_id
+    ).first()
+
+    if not complaint:
+        return jsonify({"message": "Complaint not found"}), 404
+
+    if complaint.reported_by != current_user_id:
+        return jsonify({"message": "You can only cancel your own complaints"}), 403
+
+    if complaint.status != "submitted":
+        return jsonify({"message": "Only submitted complaints can be cancelled"}), 400
+
+    old_status = complaint.status
+    complaint.status = "cancelled"
+
+    audit = AuditLog(
+        user_id=current_user_id,
+        organization_id=organization_id,
+        action="complaint_cancelled",
+        entity_type="complaint",
+        entity_id=complaint.id,
+        details="Resident cancelled the complaint",
+    )
+
+    update = ComplaintUpdate(
+        complaint_id=complaint.id,
+        updated_by=current_user_id,
+        old_status=old_status,
+        new_status="cancelled",
+        comment="Resident cancelled the complaint",
+    )
+
+    db.session.add(audit)
+    db.session.add(update)
+    db.session.commit()
+
+    return (
+        jsonify(
+            {
+                "message": "Complaint cancelled successfully",
+                "new_status": complaint.status,
+            }
+        ),
+        200,
+    )
 
 
 # GET ALL COMPLAINTS
-
-
 @complaint_bp.route("/<organization_id>", methods=["GET"])
 @jwt_required()
 def get_complaints(organization_id):
@@ -654,26 +768,21 @@ def get_my_assignments(organization_id):
     )
 
 
-
 @complaint_bp.route("/<organization_id>/my", methods=["GET"])
 @jwt_required()
 def get_my_complaints(organization_id):
     current_user_id = get_jwt_identity()
 
     membership = OrganizationMember.query.filter_by(
-        user_id=current_user_id,
-        organization_id=organization_id
+        user_id=current_user_id, organization_id=organization_id
     ).first()
 
     if not membership:
-        return jsonify({
-            "message": "You are not a member of this organization"
-        }), 403
+        return jsonify({"message": "You are not a member of this organization"}), 403
 
     complaints = (
         Complaint.query.filter_by(
-            organization_id=organization_id,
-            reported_by=current_user_id
+            organization_id=organization_id, reported_by=current_user_id
         )
         .order_by(Complaint.created_at.desc())
         .all()
@@ -682,19 +791,22 @@ def get_my_complaints(organization_id):
     complaint_list = []
 
     for c in complaints:
-        feedback_exists = Feedback.query.filter_by(
-            complaint_id=c.id
-        ).first() is not None
+        feedback_exists = (
+            Feedback.query.filter_by(complaint_id=c.id).first() is not None
+        )
 
-        complaint_list.append({
-            "id": c.id,
-            "title": c.title,
-            "category": c.category,
-            "priority": c.priority,
-            "status": c.status,
-            "created_at": c.created_at.isoformat(),
-            "feedback_submitted": feedback_exists
-        })
+        complaint_list.append(
+            {
+                "id": c.id,
+                "title": c.title,
+                "description": c.description,
+                "category": c.category,
+                "priority": c.priority,
+                "status": c.status,
+                "created_at": c.created_at.isoformat(),
+                "feedback_submitted": feedback_exists,
+            }
+        )
 
     return jsonify({"complaints": complaint_list}), 200
 

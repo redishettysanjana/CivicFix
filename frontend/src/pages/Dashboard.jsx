@@ -104,7 +104,6 @@ function Dashboard({ organizationId, onLogout }) {
     }
 
     const statusCounts = dashboard.status_counts || {};
-    const priorityCounts = dashboard.priority_counts || {};
 
     return (
         <div className="dashboard-container">
@@ -140,30 +139,6 @@ function Dashboard({ organizationId, onLogout }) {
                 <div className="dashboard-card">
                     <h3>Reopened</h3>
                     <h2>{statusCounts.reopened || 0}</h2>
-                </div>
-            </section>
-
-            <section className="dashboard-details">
-                <div className="dashboard-panel">
-                    <h2>Complaints by Status</h2>
-
-                    {Object.entries(statusCounts).map(([status, count]) => (
-                        <div className="dashboard-stat" key={status}>
-                            <span>{status.replaceAll("_", " ")}</span>
-                            <strong>{count}</strong>
-                        </div>
-                    ))}
-                </div>
-
-                <div className="dashboard-panel">
-                    <h2>Complaints by Priority</h2>
-
-                    {Object.entries(priorityCounts).map(([priority, count]) => (
-                        <div className="dashboard-stat" key={priority}>
-                            <span>{priority}</span>
-                            <strong>{count}</strong>
-                        </div>
-                    ))}
                 </div>
             </section>
 

@@ -1603,3 +1603,50 @@ body {
 .resident-evidence-list .resident-action-button {
     margin: 0;
 }
+/* Resident complaint action buttons */
+.resident-complaint-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+
+.resident-action-button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.resident-action-button:first-child {
+    background-color: #2563eb;
+    color: white;
+}
+
+.resident-action-button:first-child:hover {
+    background-color: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.resident-action-button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.resident-cancel-button {
+    background: #dc2626 !important;
+    color: white !important;
+}
+
+.resident-cancel-button:hover {
+    background: #b91c1c !important;
+}
+
+.status-cancelled {
+    background-color: #fee2e2;
+    color: #991b1b;
+}

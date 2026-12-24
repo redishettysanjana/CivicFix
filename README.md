@@ -46,25 +46,6 @@ The platform connects residents, administrators, and officers through a centrali
 - Store files in private Supabase Storage.
 - Restrict evidence access based on user roles and complaint membership.
 
-## Application Screenshots
-
-<!-- Add your application screenshots to docs/screenshots/ and replace these placeholders. -->
-
-### Home Page
-![CivicFix Home Page](docs/screenshots/home.png)
-
-### Admin Dashboard
-![Admin Dashboard](docs/screenshots/admin-dashboard.png)
-
-### Resident Dashboard
-![Resident Dashboard](docs/screenshots/resident-dashboard.png)
-
-### Officer Dashboard
-![Officer Dashboard](docs/screenshots/officer-dashboard.png)
-
-### Complaint Management
-![Complaint Management](docs/screenshots/complaints.png)
-
 ## Technology Stack
 
 | Technology | Purpose |
@@ -91,7 +72,95 @@ CivicFix follows a frontend-backend architecture.
 - **Database:** PostgreSQL for storing users, organizations, complaints, and related records.
 - **File Storage:** Supabase Storage for securely storing complaint evidence.
 
-  ```
+## Application Screenshots
+
+### Home Page
+![CivicFix Home Page](docs/screenshots/home.png)
+
+### Admin Dashboard
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+### Resident Dashboard
+![Resident Dashboard](docs/screenshots/resident-dashboard.png)
+
+### Officer Dashboard
+![Officer Dashboard](docs/screenshots/officer-dashboard.png)
+
+### Complaint Management
+![Complaint Management](docs/screenshots/complaints.png)
+
+## Running the Project Locally
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/redishettysanjana/CivicFix.git
+cd CivicFix
+```
+
+### 2. Start the Backend
+
+```bash
+cd backend
+python -m venv venv
+```
+
+Activate the virtual environment on Windows:
+
+```powershell
+.\venv\Scripts\Activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Configure the required environment variables in `backend/.env`:
+
+```env
+SECRET_KEY=your_secret_key
+DATABASE_URL=your_postgresql_database_url
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_SERVICE_KEY=your_supabase_service_key
+SUPABASE_BUCKET=civicfix-evidence
+```
+
+Run database migrations:
+
+```bash
+flask --app run.py db upgrade
+```
+
+Start the backend:
+
+```bash
+python run.py
+```
+
+### 3. Start the Frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+```
+
+Configure the frontend API URL in `frontend/.env`:
+
+```env
+VITE_API_URL=http://127.0.0.1:5000/api
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Open the local URL displayed in your terminal.
 
 ## Future Enhancements
 
@@ -100,7 +169,6 @@ CivicFix follows a frontend-backend architecture.
 - Map-based complaint locations.
 - Further mobile-friendly improvements.
 - Automated complaint prioritization.
-
 ---
 
 **Developed as a Final-Year Computer Science Engineering Project.**

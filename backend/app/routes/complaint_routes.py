@@ -700,7 +700,6 @@ def add_resolution_evidence(organization_id, complaint_id):
 
     current_user_id = get_jwt_identity()
 
-    # Check whether a file was provided
     if "file" not in request.files:
         return jsonify({"message": "Evidence file is required"}), 400
 
@@ -709,9 +708,7 @@ def add_resolution_evidence(organization_id, complaint_id):
     if not file or not file.filename:
         return jsonify({"message": "Please select a file"}), 400
 
-    # Validate file extension
     allowed_extensions = {"png", "jpg", "jpeg", "pdf"}
-
     original_filename = secure_filename(file.filename)
 
     if "." not in original_filename:
@@ -725,7 +722,6 @@ def add_resolution_evidence(organization_id, complaint_id):
             400,
         )
 
-    # Check complaint
     complaint = Complaint.query.filter_by(
         id=complaint_id, organization_id=organization_id
     ).first()
@@ -733,7 +729,6 @@ def add_resolution_evidence(organization_id, complaint_id):
     if not complaint:
         return jsonify({"message": "Complaint not found"}), 404
 
-    # Check officer membership
     membership = OrganizationMember.query.filter_by(
         user_id=current_user_id, organization_id=organization_id, role="officer"
     ).first()
@@ -744,7 +739,6 @@ def add_resolution_evidence(organization_id, complaint_id):
             403,
         )
 
-    # Check officer assignment
     assignment = ComplaintAssignment.query.filter_by(
         complaint_id=complaint_id, officer_id=current_user_id
     ).first()
@@ -763,13 +757,11 @@ def add_resolution_evidence(organization_id, complaint_id):
             400,
         )
 
-    # Read file and enforce 5 MB limit
     file_content = file.read(5 * 1024 * 1024 + 1)
 
     if len(file_content) > 5 * 1024 * 1024:
         return jsonify({"message": "File size cannot exceed 5 MB"}), 400
 
-    # Validate actual file signature
     valid_file = False
 
     if extension == "png":
@@ -789,39 +781,48 @@ def add_resolution_evidence(organization_id, complaint_id):
             400,
         )
 
-    # Create upload folder
-    upload_folder = os.path.abspath(
-        os.path.join(current_app.root_path, "..", "private_evidence")
-    )
+    mime_types = {
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "pdf": "application/pdf",
+    }
 
-    os.makedirs(upload_folder, exist_ok=True)
-
-    # Generate unique filename
     unique_filename = f"{uuid.uuid4().hex}.{extension}"
 
-    file_path = os.path.join(upload_folder, unique_filename)
+    storage_path = f"{organization_id}/{complaint_id}/{unique_filename}"
 
-    # Save validated file
-    with open(file_path, "wb") as uploaded_file:
-        uploaded_file.write(file_content)
-
-    # Save evidence details in database
-    evidence = ComplaintAttachment(
-        complaint_id=complaint_id,
-        uploaded_by=current_user_id,
-        file_url=unique_filename,
-        attachment_type="resolution_evidence",
-    )
+    bucket = current_app.config["SUPABASE_BUCKET"]
+    supabase = current_app.supabase
 
     try:
+        # Upload file to private Supabase Storage
+        supabase.storage.from_(bucket).upload(
+            storage_path,
+            file_content,
+            file_options={"content-type": mime_types[extension], "upsert": "false"},
+        )
+
+        evidence = ComplaintAttachment(
+            complaint_id=complaint_id,
+            uploaded_by=current_user_id,
+            file_url=storage_path,
+            attachment_type="resolution_evidence",
+        )
+
         db.session.add(evidence)
         db.session.commit()
 
     except Exception:
         db.session.rollback()
 
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        # Remove uploaded file if database saving fails
+        try:
+            supabase.storage.from_(bucket).remove([storage_path])
+        except Exception:
+            current_app.logger.exception("Could not clean up failed evidence upload")
+
+        current_app.logger.exception("Resolution evidence upload failed")
 
         return jsonify({"message": "Evidence upload failed"}), 500
 
@@ -830,7 +831,7 @@ def add_resolution_evidence(organization_id, complaint_id):
             {
                 "message": "Resolution evidence uploaded successfully",
                 "evidence_id": evidence.id,
-                "file_url": unique_filename,
+                "file_url": storage_path,
             }
         ),
         201,
@@ -901,12 +902,14 @@ def get_resolution_evidence(organization_id, complaint_id):
     )
 
 
-# VIEW PRIVATE RESOLUTION EVIDENCE
 @complaint_bp.route(
     "/<organization_id>/<complaint_id>/evidence/<evidence_id>/file", methods=["GET"]
 )
 @jwt_required()
 def view_resolution_evidence(organization_id, complaint_id, evidence_id):
+    from io import BytesIO
+    from flask import send_file
+    import mimetypes
 
     current_user_id = get_jwt_identity()
 
@@ -946,13 +949,31 @@ def view_resolution_evidence(organization_id, complaint_id, evidence_id):
     if not evidence:
         return jsonify({"message": "Evidence not found"}), 404
 
-    filename = os.path.basename(evidence.file_url)
+    try:
+        bucket = current_app.config["SUPABASE_BUCKET"]
 
-    private_folder = os.path.abspath(
-        os.path.join(current_app.root_path, "..", "private_evidence")
-    )
+        file_content = current_app.supabase.storage.from_(bucket).download(
+            evidence.file_url
+        )
 
-    return send_from_directory(private_folder, filename, as_attachment=False)
+        filename = os.path.basename(evidence.file_url)
+        mime_type = mimetypes.guess_type(filename)[0]
+
+        if not mime_type:
+            mime_type = "application/octet-stream"
+
+        return send_file(
+            BytesIO(file_content),
+            mimetype=mime_type,
+            download_name=filename,
+            as_attachment=False,
+        )
+
+    except Exception:
+        current_app.logger.exception(
+            "Failed to retrieve evidence from Supabase Storage"
+        )
+        return jsonify({"message": "Unable to retrieve evidence file"}), 404
 
 
 # Resident confirms that the complaint has been resolved

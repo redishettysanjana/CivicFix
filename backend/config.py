@@ -13,3 +13,8 @@ class Config:
 
     # Maximum request size: 5 MB
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+
+    # Supabase Storage configuration
+    SUPABASE_URL = os.getenv("SUPABASE_URL")
+    SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
+    SUPABASE_BUCKET = "civicfix-evidence"

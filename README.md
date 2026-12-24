@@ -96,6 +96,3 @@ CivicFix follows a frontend-backend architecture.
 - Map-based complaint locations.
 - Further mobile-friendly improvements.
 - Automated complaint prioritization.
----
-
-**Developed as a Final-Year Computer Science Engineering Project.**

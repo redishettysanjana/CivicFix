@@ -654,44 +654,49 @@ def get_my_assignments(organization_id):
     )
 
 
+
 @complaint_bp.route("/<organization_id>/my", methods=["GET"])
 @jwt_required()
 def get_my_complaints(organization_id):
     current_user_id = get_jwt_identity()
 
     membership = OrganizationMember.query.filter_by(
-        user_id=current_user_id, organization_id=organization_id
+        user_id=current_user_id,
+        organization_id=organization_id
     ).first()
 
     if not membership:
-        return jsonify({"message": "You are not a member of this organization"}), 403
+        return jsonify({
+            "message": "You are not a member of this organization"
+        }), 403
 
     complaints = (
         Complaint.query.filter_by(
-            organization_id=organization_id, reported_by=current_user_id
+            organization_id=organization_id,
+            reported_by=current_user_id
         )
         .order_by(Complaint.created_at.desc())
         .all()
     )
 
-    return (
-        jsonify(
-            {
-                "complaints": [
-                    {
-                        "id": c.id,
-                        "title": c.title,
-                        "category": c.category,
-                        "priority": c.priority,
-                        "status": c.status,
-                        "created_at": c.created_at.isoformat(),
-                    }
-                    for c in complaints
-                ]
-            }
-        ),
-        200,
-    )
+    complaint_list = []
+
+    for c in complaints:
+        feedback_exists = Feedback.query.filter_by(
+            complaint_id=c.id
+        ).first() is not None
+
+        complaint_list.append({
+            "id": c.id,
+            "title": c.title,
+            "category": c.category,
+            "priority": c.priority,
+            "status": c.status,
+            "created_at": c.created_at.isoformat(),
+            "feedback_submitted": feedback_exists
+        })
+
+    return jsonify({"complaints": complaint_list}), 200
 
 
 @complaint_bp.route("/<organization_id>/<complaint_id>/evidence", methods=["POST"])

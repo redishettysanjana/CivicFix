@@ -153,6 +153,14 @@ function ResidentDashboard({ onLogout, organizationId }) {
             const myComplaints = response.data.complaints || [];
             setComplaints(myComplaints);
 
+            const submittedFeedback = {};
+
+            myComplaints.forEach((complaint) => {
+                submittedFeedback[complaint.id] = complaint.feedback_submitted;
+            });
+
+            setFeedbackSubmitted(submittedFeedback);
+
             const details = await Promise.all(
                 myComplaints.map(async (complaint) => {
                     try {
